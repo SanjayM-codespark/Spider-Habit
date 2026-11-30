@@ -1,6 +1,9 @@
 import { clearSession, getToken } from './auth'
+import { BASE_PATH } from './routes'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
+const DEFAULT_API_BASE_URL = BASE_PATH ? `${BASE_PATH}/api` : '/api'
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || DEFAULT_API_BASE_URL
 
 // Origin of the backend, used for static assets (uploaded habit icons) that
 // live outside the versioned /api surface.

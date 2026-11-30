@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getHelpPage, getHelpPages } from '../services/helpPage'
+import { withBase } from '../lib/routes'
 import './HelpPageView.css'
 
 async function resolvePage(slug) {
@@ -37,7 +38,7 @@ function HelpPageView({ slug, appName }) {
   return (
     <div className="help-view">
       <nav className="help-view__bar">
-        <a className="help-view__brand" href="/">
+        <a className="help-view__brand" href={withBase('/')}>
           {appName}
         </a>
       </nav>

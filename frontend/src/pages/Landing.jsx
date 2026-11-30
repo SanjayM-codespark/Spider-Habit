@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import logo from '../assets/spiderhabit.png'
+import { withBase } from '../lib/routes'
 import './Landing.css'
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.spiderhabit'
@@ -52,9 +53,9 @@ export default function Landing({ appName = 'SpiderHabit' }) {
       <footer className="landing__footer">
         <p>&copy; {year} {appName}. All rights reserved.</p>
         <div className="landing__footer-links">
-          <a href="/privacy-policy">Privacy Policy</a>
-          <a href="/terms-conditions">Terms of Service</a>
-          <a href="/contact-us">Contact</a>
+          <a href={withBase('/privacy-policy')}>Privacy Policy</a>
+          <a href={withBase('/terms-conditions')}>Terms of Service</a>
+          <a href={withBase('/contact-us')}>Contact</a>
         </div>
       </footer>
     </div>

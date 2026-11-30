@@ -28,13 +28,13 @@ app.use(cors());
 // Serve uploaded habit icons from disk. Mounted before the routers so the
 // public path returned by POST /api/habits/upload-icon resolves straight to the
 // file. Skipped for anything missing from disk (falls through to 404).
-app.use(
-    "/uploads",
-    express.static(path.join(__dirname, "..", "uploads"), {
-        fallthrough: true,
-        maxAge: "7d"
-    })
-);
+const uploadsDir = path.join(__dirname, "..", "uploads");
+const uploadsStatic = express.static(uploadsDir, {
+    fallthrough: true,
+    maxAge: "7d"
+});
+app.use("/uploads", uploadsStatic);
+app.use("/Spider-Habit/uploads", uploadsStatic);
 
 // Parse JSON bodies ONLY when a request actually carries a body. Without this
 // guard, requests that send `Content-Type: application/json` with an empty
@@ -64,15 +64,22 @@ app.use((err, req, res, next) => {
     next(err);
 });
 
-app.use("/api/admin", adminRoutes);
-app.use("/api/subscriptions", subscriptionRoutes);
-app.use("/api/country", countryRoutes);
-app.use("/api/users", userRoutes);
-app.use("/api/habits", habitRoutes);
-app.use("/api/dashboard", dashboardRoutes);
-app.use("/api/settings", settingsRoutes);
-app.use("/api/help-pages", helpPageRoutes);
-app.use("/api/payments", paymentRoutes);
+const apiRoutes = [
+    ["/api/admin", adminRoutes],
+    ["/api/subscriptions", subscriptionRoutes],
+    ["/api/country", countryRoutes],
+    ["/api/users", userRoutes],
+    ["/api/habits", habitRoutes],
+    ["/api/dashboard", dashboardRoutes],
+    ["/api/settings", settingsRoutes],
+    ["/api/help-pages", helpPageRoutes],
+    ["/api/payments", paymentRoutes]
+];
+
+for (const [routePath, router] of apiRoutes) {
+    app.use(routePath, router);
+    app.use(`/Spider-Habit${routePath}`, router);
+}
 
 const configuredBuildDir = process.env.FRONTEND_BUILD_DIR
     ? path.resolve(__dirname, "..", process.env.FRONTEND_BUILD_DIR)
@@ -97,30 +104,52 @@ const sendIndex = (req, res) => {
     res.end(indexHtml || fallbackHtml);
 };
 
-app.get("/api", (req, res) => {
+const sendApiStatus = (req, res) => {
     res.json({
         success: true,
         message: "SpiderHabit Backend API is running"
     });
-});
+};
+
+app.get(["/api", "/Spider-Habit/api"], sendApiStatus);
 
 for (const dir of frontendBuildDirs) {
     app.use(express.static(dir, staticOptions));
     app.use("/Spider-Habit", express.static(dir, staticOptions));
 }
 
+const isApiPath = (pathname) =>
+    pathname === "/api" ||
+    pathname.startsWith("/api/") ||
+    pathname === "/Spider-Habit/api" ||
+    pathname.startsWith("/Spider-Habit/api/");
+const isUploadsPath = (pathname) =>
+    pathname.startsWith("/uploads/") || pathname.startsWith("/Spider-Habit/uploads/");
+const isDbTestPath = (pathname) =>
+    pathname === "/db-test" || pathname === "/Spider-Habit/db-test";
+
+app.use((req, res, next) => {
+    if (isApiPath(req.path)) {
+        return res.status(404).json({
+            success: false,
+            message: "Endpoint not found."
+        });
+    }
+    return next();
+});
+
 app.get("/Spider-Habit", sendIndex);
 app.get(/^\/Spider-Habit\/.*/, (req, res, next) => {
-    if (req.path.startsWith("/Spider-Habit/api")) return next();
+    if (isUploadsPath(req.path) || isDbTestPath(req.path)) return next();
     return sendIndex(req, res);
 });
 app.get("/", sendIndex);
 app.get(/.*/, (req, res, next) => {
-    if (req.path.startsWith("/api") || req.path.startsWith("/uploads") || req.path === "/db-test") return next();
+    if (isUploadsPath(req.path) || isDbTestPath(req.path)) return next();
     return sendIndex(req, res);
 });
 
-app.get("/db-test", async (req, res) => {   
+const sendDbTest = async (req, res) => {
     try {
         const result = await pool.query("SELECT NOW()");
 
@@ -138,7 +167,9 @@ app.get("/db-test", async (req, res) => {
             error: error.message
         });
     }
-});
+};
+
+app.get(["/db-test", "/Spider-Habit/db-test"], sendDbTest);
 
 // Final JSON error handler so oversized or otherwise rejected requests never
 // leak an HTML stack trace (with server file paths) to the client.

@@ -8,7 +8,7 @@
     "dev": "nodemon src/server.js",
     "settings:import-env": "node src/scripts/importEnvSettings.js",
     "settings:set": "node src/scripts/setServerSetting.js",
-    "build:frontend": "npm --prefix ../frontend install && npm --prefix ../frontend run build"
+    "build:frontend": "npm --prefix ../frontend install && npm --prefix ../frontend run build && node src/scripts/copyFrontendBuild.js"
   },
   "keywords": [],
   "author": "",

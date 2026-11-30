@@ -18,6 +18,7 @@ import Transactions from './pages/Transactions'
 import { setSession, getStoredAdmin, clearSession, getToken } from './lib/auth'
 import { AUTH_EVENTS } from './lib/api'
 import { DEFAULT_APP_NAME, getAppName, loadAppInfo, APP_EVENTS } from './lib/appInfo'
+import { withBase, currentPath } from './lib/routes'
 
 const HELP_ROUTES = {
   '/privacy': 'privacy_policy',
@@ -29,13 +30,12 @@ const HELP_ROUTES = {
 }
 
 function getHelpRoute() {
-  const path = window.location.pathname
-  const slug = HELP_ROUTES[path]
+  const slug = HELP_ROUTES[currentPath()]
   return slug ? { slug } : null
 }
 
 function isAdminRoute() {
-  const path = window.location.pathname
+  const path = currentPath()
   return path === '/admin' || path.startsWith('/admin/') || path.startsWith('/dashboard') || path.startsWith('/users') || path.startsWith('/admin/users') || path.startsWith('/subscriptions') || path.startsWith('/transactions') || path.startsWith('/settings') || path.startsWith('/help')
 }
 
@@ -100,9 +100,12 @@ const PATH_TO_KEY = Object.fromEntries(
   Object.entries(ROUTE_PATHS).map(([key, path]) => [path, key]),
 )
 
+const BASED_ROUTE_PATHS = Object.fromEntries(
+  Object.entries(ROUTE_PATHS).map(([key, path]) => [key, withBase(path)]),
+)
+
 function getKeyFromPath() {
-  const path = window.location.pathname
-  return PATH_TO_KEY[path] || 'dashboard'
+  return PATH_TO_KEY[currentPath()] || 'dashboard'
 }
 
 function App() {
@@ -120,8 +123,9 @@ function App() {
   }
 
   function navigate(path) {
-    if (path && window.location.pathname !== path) {
-      window.history.pushState(null, '', path)
+    const url = path ? withBase(path) : null
+    if (url && window.location.pathname !== url) {
+      window.history.pushState(null, '', url)
       syncRouteFromUrl()
     }
   }
@@ -129,8 +133,9 @@ function App() {
   useEffect(() => {
     function handleUnauthorized() {
       setUser(null)
-      if (window.location.pathname !== '/' && window.location.pathname !== '/admin') {
-        window.history.replaceState(null, '', '/admin')
+      const path = currentPath()
+      if (path !== '/' && path !== '/admin') {
+        window.history.replaceState(null, '', withBase('/admin'))
       }
       setActiveKey('dashboard')
       setHelpRoute(null)
@@ -180,7 +185,7 @@ function App() {
     navigate(ROUTE_PATHS[key])
   }
 
-  const pathname = window.location.pathname
+  const pathname = currentPath()
 
   // Public help routes
   if (helpRoute) {
@@ -204,7 +209,7 @@ function App() {
       <AdminLayout
         title={page.title}
         activeKey={activeKey}
-        paths={ROUTE_PATHS}
+        paths={BASED_ROUTE_PATHS}
         appName={appName}
         onNavigate={handleNavigate}
         onLogout={handleLogout}

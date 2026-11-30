@@ -8,11 +8,15 @@ DirectoryIndex index.html
     RewriteRule ^(\.env|\.git|frontend/src/|node_modules/|Mobile/|package\.json|package-lock\.json) - [F,L]
     RewriteRule ^backend/(?!public/) - [F,L]
 
-    RewriteCond %{REQUEST_URI} ^/api/ [OR]
+    RewriteCond %{REQUEST_URI} ^/api(/|$) [OR]
+    RewriteCond %{REQUEST_URI} ^/Spider-Habit/api(/|$) [OR]
     RewriteCond %{REQUEST_URI} ^/uploads/ [OR]
-    RewriteCond %{REQUEST_URI} ^/db-test$
+    RewriteCond %{REQUEST_URI} ^/Spider-Habit/uploads/ [OR]
+    RewriteCond %{REQUEST_URI} ^/db-test$ [OR]
+    RewriteCond %{REQUEST_URI} ^/Spider-Habit/db-test$
     RewriteRule . - [L]
 
+    RewriteCond %{DOCUMENT_ROOT}/backend/public/$1 -f
     RewriteRule ^Spider-Habit/(.*)$ /backend/public/$1 [L]
 
     RewriteCond %{DOCUMENT_ROOT}/backend/public/$1 -f
