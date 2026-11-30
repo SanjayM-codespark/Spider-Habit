@@ -1,0 +1,28 @@
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    RewriteRule ^(\.env|\.git|backend/|frontend/src/|node_modules/|Mobile/|package\.json|package-lock\.json) - [F,L]
+
+    RewriteCond %{REQUEST_URI} ^/api/ [OR]
+    RewriteCond %{REQUEST_URI} ^/uploads/ [OR]
+    RewriteCond %{REQUEST_URI} ^/db-test$
+    RewriteRule . - [L]
+
+    RewriteCond %{DOCUMENT_ROOT}/frontend/dist/$1 -f
+    RewriteRule ^(.*)$ /frontend/dist/$1 [L]
+
+    RewriteCond %{DOCUMENT_ROOT}/frontend/dist/$1 -d
+    RewriteRule ^(.*)$ /frontend/dist/$1/ [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /frontend/dist/index.html [L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
