@@ -11,5 +11,6 @@ router.get("/public", settingsController.getPublic);
 router.get("/", authenticate, settingsController.get);
 router.put("/general", authenticate, settingsController.updateGeneral);
 router.put("/payment", authenticate, settingsController.updatePayment);
+router.put("/server", authenticate, settingsController.updateServer);
 
 module.exports = router;

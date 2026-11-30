@@ -14,3 +14,8 @@ export async function updatePaymentSettings(payload) {
   const response = await api.put('/settings/payment', payload, { auth: true })
   return response.data
 }
+
+export async function updateServerSettings(payload) {
+  const response = await api.put('/settings/server', payload, { auth: true })
+  return response.data
+}

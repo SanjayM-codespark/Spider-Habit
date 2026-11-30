@@ -10,6 +10,7 @@ import Users from './pages/Users'
 import PremiumHabits from './pages/PremiumHabits'
 import GeneralSettings from './pages/GeneralSettings'
 import PaymentSettings from './pages/PaymentSettings'
+import ServerSettings from './pages/ServerSettings'
 import AddHelpPage from './pages/AddHelpPage'
 import ManageHelpPages from './pages/ManageHelpPages'
 import HelpPageView from './pages/HelpPageView'
@@ -68,6 +69,10 @@ const PAGES = {
     title: 'Payment Settings',
     element: <PaymentSettings />,
   },
+  'server-settings': {
+    title: 'Server Settings',
+    element: <ServerSettings />,
+  },
 }
 
 /**
@@ -88,6 +93,7 @@ const ROUTE_PATHS = {
   'manage-help-pages': '/help/manage',
   'general-settings': '/admin/settings/general',
   'payment-settings': '/admin/settings/payment',
+  'server-settings': '/admin/settings/server',
 }
 
 const PATH_TO_KEY = Object.fromEntries(

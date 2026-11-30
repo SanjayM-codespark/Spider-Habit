@@ -1,4 +1,5 @@
 const Settings = require("../models/settingsModel");
+const config = require("../services/configService");
 
 const GENERAL_KEYS = [
     "app_name",
@@ -21,13 +22,84 @@ const PAYMENT_KEYS = [
     "razorpay_secret"
 ];
 
+const SERVER_KEYS = [
+    "smtp_host",
+    "smtp_port",
+    "smtp_secure",
+    "smtp_user",
+    "smtp_pass",
+    "smtp_from",
+    "jwt_secret",
+    "jwt_expires_in"
+];
+
+const SECRET_KEYS = new Set(["smtp_pass", "jwt_secret"]);
+
+const MAX_LENGTHS = {
+    smtp_host: 255,
+    smtp_user: 255,
+    smtp_pass: 512,
+    smtp_from: 255,
+    jwt_secret: 512,
+    jwt_expires_in: 20
+};
+
+const validateServerValue = (key, raw) => {
+    const value = String(raw === null || raw === undefined ? "" : raw);
+
+    if (SECRET_KEYS.has(key) && !value.trim()) return { skip: true };
+
+    if (key === "smtp_secure") {
+        return { value: ["true", "1"].includes(value.toLowerCase()) ? "true" : "false" };
+    }
+
+    if (key === "smtp_port") {
+        if (!/^\d+$/.test(value.trim())) {
+            return { error: "SMTP port must be a number between 1 and 65535" };
+        }
+        const port = Number(value.trim());
+        if (port < 1 || port > 65535) {
+            return { error: "SMTP port must be a number between 1 and 65535" };
+        }
+        return { value: String(port) };
+    }
+
+    if (key === "jwt_expires_in") {
+        const expiresIn = value.trim();
+        if (!/^\d+(s|m|h|d)?$/.test(expiresIn)) {
+            return { error: "Token lifetime must look like 60, 30m, 12h or 7d" };
+        }
+        return { value: expiresIn };
+    }
+
+    if (key === "jwt_secret" && value.length < 16) {
+        return { error: "JWT secret must be at least 16 characters" };
+    }
+
+    const normalized = SECRET_KEYS.has(key) ? value : value.trim();
+    if (normalized.length > (MAX_LENGTHS[key] || 255)) {
+        return { error: `${key} is too long` };
+    }
+
+    return { value: normalized };
+};
+
+const sanitizeSettings = (settings) => {
+    const data = { ...settings };
+    delete data.smtp_pass;
+    delete data.jwt_secret;
+    data.smtp_pass_configured = Boolean(settings.smtp_pass);
+    data.jwt_secret_configured = Boolean(settings.jwt_secret);
+    return data;
+};
+
 const get = async (req, res) => {
     try {
-        const settings = await Settings.getAll();
+        const settings = await config.getAll();
 
         return res.status(200).json({
             success: true,
-            data: settings
+            data: sanitizeSettings(settings)
         });
     } catch (error) {
         console.error("Get settings error:", error);
@@ -89,12 +161,14 @@ const updateGeneral = async (req, res) => {
             });
         }
 
-        const settings = await Settings.update(payload);
+        await Settings.update(payload);
+        await config.refresh();
+        const settings = await config.getAll();
 
         return res.status(200).json({
             success: true,
             message: "General settings updated successfully",
-            data: settings
+            data: sanitizeSettings(settings)
         });
     } catch (error) {
         console.error("Update general settings error:", error);
@@ -122,12 +196,14 @@ const updatePayment = async (req, res) => {
             });
         }
 
-        const settings = await Settings.update(payload);
+        await Settings.update(payload);
+        await config.refresh();
+        const settings = await config.getAll();
 
         return res.status(200).json({
             success: true,
             message: "Payment settings updated successfully",
-            data: settings
+            data: sanitizeSettings(settings)
         });
     } catch (error) {
         console.error("Update payment settings error:", error);
@@ -139,9 +215,58 @@ const updatePayment = async (req, res) => {
     }
 };
 
+const updateServer = async (req, res) => {
+    try {
+        const payload = {};
+
+        for (const key of SERVER_KEYS) {
+            if (req.body[key] === undefined) continue;
+
+            const result = validateServerValue(key, req.body[key]);
+            if (result.error) {
+                return res.status(400).json({
+                    success: false,
+                    message: result.error
+                });
+            }
+            if (!result.skip) payload[key] = result.value;
+        }
+
+        if (Object.keys(payload).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No settings to update"
+            });
+        }
+
+        await Settings.update(payload);
+        await config.refresh();
+        const settings = await config.getAll();
+
+        return res.status(200).json({
+            success: true,
+            message: payload.jwt_secret
+                ? "Server settings saved. Sign in again with the new JWT secret."
+                : "Server settings updated successfully",
+            data: {
+                ...sanitizeSettings(settings),
+                jwt_secret_changed: Boolean(payload.jwt_secret)
+            }
+        });
+    } catch (error) {
+        console.error("Update server settings error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to update server settings"
+        });
+    }
+};
+
 module.exports = {
     get,
     getPublic,
     updateGeneral,
-    updatePayment
+    updatePayment,
+    updateServer
 };

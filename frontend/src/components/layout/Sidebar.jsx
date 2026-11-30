@@ -61,6 +61,7 @@ const NAV_ITEMS = [
     children: [
       { id: 'general-settings', label: 'General Settings' },
       { id: 'payment-settings', label: 'Payment Settings' },
+      { id: 'server-settings', label: 'Server Settings' },
     ],
   },
 ]

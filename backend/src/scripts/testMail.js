@@ -1,32 +1,35 @@
-// Check the SMTP settings in .env without going through the app:
+// Check the active SMTP settings (admin panel first, .env as fallback):
 //   node src/scripts/testMail.js you@example.com
 require("dotenv").config();
 const nodemailer = require("nodemailer");
+const config = require("../services/configService");
+const pool = require("../config/database");
 
 const to = process.argv[2];
 
-const missing = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"].filter((key) => !process.env[key]);
-if (missing.length) {
-    console.error(`Missing in .env: ${missing.join(", ")}`);
-    process.exit(1);
-}
-
-const port = Number(process.env.SMTP_PORT) || 587;
-const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true" || port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-});
-
 (async () => {
     try {
+        const smtp = await config.getSmtpConfig();
+        const missing = ["host", "user", "pass"].filter((key) => !smtp[key]);
+        if (missing.length) {
+            console.error(`Missing SMTP settings: ${missing.join(", ")}. Set them in the admin panel or .env.`);
+            process.exitCode = 1;
+            return;
+        }
+
+        const transporter = nodemailer.createTransport({
+            host: smtp.host,
+            port: smtp.port,
+            secure: smtp.secure,
+            auth: { user: smtp.user, pass: smtp.pass }
+        });
+
         await transporter.verify();
-        console.log(`SMTP connection OK (${process.env.SMTP_HOST}:${port})`);
+        console.log(`SMTP connection OK (${smtp.host}:${smtp.port})`);
 
         if (to) {
             await transporter.sendMail({
-                from: process.env.SMTP_FROM || process.env.SMTP_USER,
+                from: smtp.from,
                 to,
                 subject: "Spider Habit SMTP test",
                 text: "If you can read this, SMTP is working."
@@ -37,6 +40,8 @@ const transporter = nodemailer.createTransport({
         }
     } catch (error) {
         console.error("SMTP failed:", error.message);
-        process.exit(1);
+        process.exitCode = 1;
+    } finally {
+        await pool.end();
     }
 })();

@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const Admin = require("../models/adminModel");
+const config = require("./configService");
 
 const INVALID_CREDENTIALS = "Invalid username or password";
 
@@ -41,13 +42,14 @@ const loginAdmin = async (username, password) => {
     };
 
     // 4. Generate JWT token
-    const token = jwt.sign(
-        payload,
-        process.env.JWT_SECRET,
-        {
-            expiresIn: process.env.JWT_EXPIRES_IN || "1h"
-        }
-    );
+    const { secret, expiresIn } = await config.getJwtConfig();
+    if (!secret) {
+        const error = new Error("JWT secret is not configured");
+        error.status = 500;
+        throw error;
+    }
+
+    const token = jwt.sign(payload, secret, { expiresIn });
 
     // 5. Return authenticated admin information
     return {

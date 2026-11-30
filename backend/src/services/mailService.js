@@ -1,25 +1,27 @@
 const nodemailer = require("nodemailer");
-
-/**
- * SMTP settings come from the environment:
- *   SMTP_HOST, SMTP_PORT (default 587), SMTP_SECURE ("true" for port 465),
- *   SMTP_USER, SMTP_PASS, SMTP_FROM (defaults to SMTP_USER)
- */
-const isConfigured = () => !!process.env.SMTP_HOST;
+const config = require("./configService");
 
 let transporter = null;
-const getTransporter = () => {
-    if (!transporter) {
-        const port = Number(process.env.SMTP_PORT) || 587;
+let transporterKey = null;
+
+const isConfigured = async () => {
+    const smtp = await config.getSmtpConfig();
+    return Boolean(smtp.host);
+};
+
+const getTransporter = (smtp) => {
+    const key = JSON.stringify(smtp);
+
+    if (!transporter || key !== transporterKey) {
         transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST,
-            port,
-            secure: String(process.env.SMTP_SECURE).toLowerCase() === "true" || port === 465,
-            auth: process.env.SMTP_USER
-                ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-                : undefined
+            host: smtp.host,
+            port: smtp.port,
+            secure: smtp.secure,
+            auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined
         });
+        transporterKey = key;
     }
+
     return transporter;
 };
 
@@ -28,7 +30,9 @@ const getTransporter = () => {
  * is printed to the server console instead so the flow can be tested locally.
  */
 const sendMail = async ({ to, subject, text, html }) => {
-    if (!isConfigured()) {
+    const smtp = await config.getSmtpConfig();
+
+    if (!smtp.host) {
         if (process.env.NODE_ENV === "production") {
             const error = new Error("Email service is not configured");
             error.status = 503;
@@ -38,8 +42,8 @@ const sendMail = async ({ to, subject, text, html }) => {
         return { delivered: false };
     }
 
-    await getTransporter().sendMail({
-        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    await getTransporter(smtp).sendMail({
+        from: smtp.from,
         to,
         subject,
         text,

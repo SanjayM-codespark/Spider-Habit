@@ -1,6 +1,28 @@
 const jwt = require("jsonwebtoken");
+const config = require("../services/configService");
 
-const authenticate = (req, res, next) => {
+const getSecret = async (res) => {
+    try {
+        const { secret } = await config.getJwtConfig();
+        if (!secret) {
+            res.status(500).json({
+                success: false,
+                message: "JWT secret is not configured"
+            });
+            return null;
+        }
+        return secret;
+    } catch (error) {
+        console.error("JWT config error:", error.message);
+        res.status(500).json({
+            success: false,
+            message: "Unable to verify authentication token"
+        });
+        return null;
+    }
+};
+
+const authenticate = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -10,10 +32,13 @@ const authenticate = (req, res, next) => {
         });
     }
 
+    const secret = await getSecret(res);
+    if (!secret) return;
+
     const token = authHeader.split(" ")[1];
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, secret);
         req.admin = decoded;
         next();
     } catch (error) {
@@ -24,15 +49,15 @@ const authenticate = (req, res, next) => {
     }
 };
 
-const optionalAuthenticate = (req, res, next) => {
+const optionalAuthenticate = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (authHeader && authHeader.startsWith("Bearer ")) {
+        const secret = await getSecret(res);
+        if (!secret) return;
+
         try {
-            req.admin = jwt.verify(
-                authHeader.split(" ")[1],
-                process.env.JWT_SECRET
-            );
+            req.admin = jwt.verify(authHeader.split(" ")[1], secret);
         } catch (error) {
             // Ignore invalid tokens for optional routes
         }
