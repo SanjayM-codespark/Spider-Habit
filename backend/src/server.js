@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
 require("dotenv").config();
 
 const pool = require("./config/database");
@@ -73,11 +74,29 @@ app.use("/api/settings", settingsRoutes);
 app.use("/api/help-pages", helpPageRoutes);
 app.use("/api/payments", paymentRoutes);
 
-app.get("/", (req, res) => {
+const frontendDist = path.join(__dirname, "..", "..", "frontend", "dist");
+const indexPath = path.join(frontendDist, "index.html");
+const indexHtml = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, "utf8") : null;
+const fallbackHtml = "<!doctype html><html><head><title>Spider Habit</title></head><body><h1>Spider Habit</h1><p>Backend is running. Build the frontend to serve the admin panel.</p></body></html>";
+
+const sendIndex = (req, res) => {
+    res.status(200);
+    res.setHeader("Content-Type", "text/html");
+    res.end(indexHtml || fallbackHtml);
+};
+
+app.get("/api", (req, res) => {
     res.json({
         success: true,
         message: "SpiderHabit Backend API is running"
     });
+});
+
+app.use(express.static(frontendDist, { index: false, fallthrough: true }));
+app.get("/", sendIndex);
+app.get(/.*/, (req, res, next) => {
+    if (req.path.startsWith("/api") || req.path.startsWith("/uploads") || req.path === "/db-test") return next();
+    return sendIndex(req, res);
 });
 
 app.get("/db-test", async (req, res) => {   
