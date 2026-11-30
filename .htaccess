@@ -5,22 +5,25 @@ DirectoryIndex index.html
     RewriteEngine On
     RewriteBase /
 
-    RewriteRule ^(\.env|\.git|backend/|frontend/src/|node_modules/|Mobile/|package\.json|package-lock\.json) - [F,L]
+    RewriteRule ^(\.env|\.git|frontend/src/|node_modules/|Mobile/|package\.json|package-lock\.json) - [F,L]
+    RewriteRule ^backend/(?!public/) - [F,L]
 
     RewriteCond %{REQUEST_URI} ^/api/ [OR]
     RewriteCond %{REQUEST_URI} ^/uploads/ [OR]
     RewriteCond %{REQUEST_URI} ^/db-test$
     RewriteRule . - [L]
 
-    RewriteCond %{DOCUMENT_ROOT}/frontend/dist/$1 -f
-    RewriteRule ^(.*)$ /frontend/dist/$1 [L]
+    RewriteRule ^Spider-Habit/(.*)$ /backend/public/$1 [L]
 
-    RewriteCond %{DOCUMENT_ROOT}/frontend/dist/$1 -d
-    RewriteRule ^(.*)$ /frontend/dist/$1/ [L]
+    RewriteCond %{DOCUMENT_ROOT}/backend/public/$1 -f
+    RewriteRule ^(.*)$ /backend/public/$1 [L]
+
+    RewriteCond %{DOCUMENT_ROOT}/backend/public/$1 -d
+    RewriteRule ^(.*)$ /backend/public/$1/ [L]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule . /frontend/dist/index.html [L]
+    RewriteRule . /backend/public/index.html [L]
 </IfModule>
 
 <FilesMatch "^\.">

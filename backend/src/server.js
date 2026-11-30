@@ -74,10 +74,22 @@ app.use("/api/settings", settingsRoutes);
 app.use("/api/help-pages", helpPageRoutes);
 app.use("/api/payments", paymentRoutes);
 
-const frontendDist = path.join(__dirname, "..", "..", "frontend", "dist");
-const indexPath = path.join(frontendDist, "index.html");
-const indexHtml = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, "utf8") : null;
+const configuredBuildDir = process.env.FRONTEND_BUILD_DIR
+    ? path.resolve(__dirname, "..", process.env.FRONTEND_BUILD_DIR)
+    : null;
+const frontendBuildDirs = [
+    ...(configuredBuildDir ? [configuredBuildDir] : []),
+    path.join(__dirname, "..", "..", "frontend", "dist"),
+    path.join(__dirname, "..", "public")
+];
+const frontendBuildDir = frontendBuildDirs.find((dir) =>
+    fs.existsSync(path.join(dir, "index.html"))
+) || frontendBuildDirs[0];
+const indexHtml = fs.existsSync(path.join(frontendBuildDir, "index.html"))
+    ? fs.readFileSync(path.join(frontendBuildDir, "index.html"), "utf8")
+    : null;
 const fallbackHtml = "<!doctype html><html><head><title>Spider Habit</title></head><body><h1>Spider Habit</h1><p>Backend is running. Build the frontend to serve the admin panel.</p></body></html>";
+const staticOptions = { index: false, fallthrough: true };
 
 const sendIndex = (req, res) => {
     res.status(200);
@@ -92,7 +104,16 @@ app.get("/api", (req, res) => {
     });
 });
 
-app.use(express.static(frontendDist, { index: false, fallthrough: true }));
+for (const dir of frontendBuildDirs) {
+    app.use(express.static(dir, staticOptions));
+    app.use("/Spider-Habit", express.static(dir, staticOptions));
+}
+
+app.get("/Spider-Habit", sendIndex);
+app.get(/^\/Spider-Habit\/.*/, (req, res, next) => {
+    if (req.path.startsWith("/Spider-Habit/api")) return next();
+    return sendIndex(req, res);
+});
 app.get("/", sendIndex);
 app.get(/.*/, (req, res, next) => {
     if (req.path.startsWith("/api") || req.path.startsWith("/uploads") || req.path === "/db-test") return next();
