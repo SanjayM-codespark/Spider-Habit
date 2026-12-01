@@ -104,10 +104,31 @@ const sendIndex = (req, res) => {
     res.end(indexHtml || fallbackHtml);
 };
 
-const sendApiStatus = (req, res) => {
-    res.json({
-        success: true,
-        message: "SpiderHabit Backend API is running"
+const checkDatabase = async () => {
+    try {
+        const result = await pool.query("SELECT NOW()");
+        return {
+            connected: true,
+            message: "PostgreSQL connected successfully",
+            time: result.rows[0].now
+        };
+    } catch (error) {
+        console.error("Database check failed:", error.code || "unknown error");
+        return {
+            connected: false,
+            message: "PostgreSQL connection failed",
+            code: error.code || null
+        };
+    }
+};
+
+const sendApiStatus = async (req, res) => {
+    const database = await checkDatabase();
+
+    res.status(database.connected ? 200 : 503).json({
+        success: database.connected,
+        message: "SpiderHabit Backend API is running",
+        database
     });
 };
 
@@ -150,23 +171,21 @@ app.get(/.*/, (req, res, next) => {
 });
 
 const sendDbTest = async (req, res) => {
-    try {
-        const result = await pool.query("SELECT NOW()");
+    const database = await checkDatabase();
 
-        res.json({
-            success: true,
-            message: "PostgreSQL connected successfully",
-            time: result.rows[0].now
-        });
-    } catch (error) {
-        console.error("Database error:", error);
-
-        res.status(500).json({
+    if (!database.connected) {
+        return res.status(500).json({
             success: false,
-            message: "PostgreSQL connection failed",
-            error: error.message
+            message: database.message,
+            code: database.code
         });
     }
+
+    res.json({
+        success: true,
+        message: database.message,
+        time: database.time
+    });
 };
 
 app.get(["/db-test", "/Spider-Habit/db-test"], sendDbTest);
