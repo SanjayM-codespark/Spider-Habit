@@ -13,6 +13,8 @@ const KEYS = [
 
 let cache = null;
 
+const ENV_FALLBACK_KEYS = new Set(["jwt_secret", "jwt_expires_in"]);
+
 const envDefaults = () => ({
     smtp_host: process.env.SMTP_HOST || "",
     smtp_port: process.env.SMTP_PORT || "587",
@@ -37,7 +39,14 @@ const load = async () => {
 
     for (const key of Object.keys(stored)) {
         if (Object.prototype.hasOwnProperty.call(config, key)) {
-            config[key] = stored[key] === null || stored[key] === undefined ? "" : String(stored[key]);
+            const value =
+                stored[key] === null || stored[key] === undefined
+                    ? ""
+                    : String(stored[key]);
+
+            if (ENV_FALLBACK_KEYS.has(key) && !value) continue;
+
+            config[key] = value;
         }
     }
 
