@@ -86,8 +86,8 @@ const configuredBuildDir = process.env.FRONTEND_BUILD_DIR
     : null;
 const frontendBuildDirs = [
     ...(configuredBuildDir ? [configuredBuildDir] : []),
-    path.join(__dirname, "..", "..", "frontend", "dist"),
-    path.join(__dirname, "..", "public")
+    path.join(__dirname, "..", "public"),
+    path.join(__dirname, "..", "..", "frontend", "dist")
 ];
 const frontendBuildDir = frontendBuildDirs.find((dir) =>
     fs.existsSync(path.join(dir, "index.html"))
