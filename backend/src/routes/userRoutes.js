@@ -7,6 +7,20 @@ const { authenticate } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+// Soft‑delete page (no auth needed)
+router.get("/delete-account", (req, res) => {
+    res.send(`
+      <h1>Delete Account</h1>
+      <p>Are you sure you want to delete your account?</p>
+      <form action="/api/users/delete-account" method="POST">
+        <input type="email" name="email" placeholder="email" required />
+        <input type="password" name="password" placeholder="password" required />
+        <button type="submit">Delete Account</button>
+      </form>
+      <p>All habits and logged data will be permanently removed.</p>
+    `);
+});
+
 // Save a real app user (name, email, phone, password) into the backend DB.
 // Called by the mobile app after a successful upgrade response.
 router.post("/register", userController.register);
