@@ -14,6 +14,7 @@ import ServerSettings from './pages/ServerSettings'
 import AddHelpPage from './pages/AddHelpPage'
 import ManageHelpPages from './pages/ManageHelpPages'
 import HelpPageView from './pages/HelpPageView'
+import DeleteAccountPage from './pages/DeleteAccountPage'
 import Transactions from './pages/Transactions'
 import { setSession, getStoredAdmin, clearSession, getToken } from './lib/auth'
 import { AUTH_EVENTS } from './lib/api'
@@ -29,9 +30,19 @@ const HELP_ROUTES = {
   '/contact-us': 'contact_us',
 }
 
+const DELETE_ACCOUNT_PATHS = new Set([
+  '/delete-account',
+  '/account/delete',
+  '/account/delete-account',
+])
+
 function getHelpRoute() {
   const slug = HELP_ROUTES[currentPath()]
   return slug ? { slug } : null
+}
+
+function isDeleteAccountRoute() {
+  return DELETE_ACCOUNT_PATHS.has(currentPath())
 }
 
 function isAdminRoute() {
@@ -112,12 +123,15 @@ function App() {
   const [user, setUser] = useState(getStoredAdmin)
   const [activeKey, setActiveKey] = useState(getKeyFromPath)
   const [helpRoute, setHelpRoute] = useState(getHelpRoute)
+  const [deleteAccountRoute, setDeleteAccountRoute] = useState(isDeleteAccountRoute)
   const [appName, setAppName] = useState(DEFAULT_APP_NAME)
 
   function syncRouteFromUrl() {
     const help = getHelpRoute()
+    const deleteAccount = isDeleteAccountRoute()
     setHelpRoute(help)
-    if (!help) {
+    setDeleteAccountRoute(deleteAccount)
+    if (!help && !deleteAccount) {
       setActiveKey(getKeyFromPath())
     }
   }
@@ -139,6 +153,7 @@ function App() {
       }
       setActiveKey('dashboard')
       setHelpRoute(null)
+      setDeleteAccountRoute(false)
     }
 
     function handleAppInfoUpdated() {
@@ -166,6 +181,7 @@ function App() {
     const key = getKeyFromPath()
     setActiveKey(key)
     setHelpRoute(null)
+    setDeleteAccountRoute(false)
     navigate(ROUTE_PATHS[key])
     loadAppInfo().then((data) => {
       if (data) setAppName(getAppName())
@@ -177,6 +193,7 @@ function App() {
     setUser(null)
     setActiveKey('dashboard')
     setHelpRoute(null)
+    setDeleteAccountRoute(false)
     navigate('/admin')
   }
 
@@ -186,6 +203,10 @@ function App() {
   }
 
   const pathname = currentPath()
+
+  if (deleteAccountRoute) {
+    return <DeleteAccountPage appName={appName} />
+  }
 
   // Public help routes
   if (helpRoute) {
