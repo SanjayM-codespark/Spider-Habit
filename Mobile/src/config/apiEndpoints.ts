@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, DELETE_ACCOUNT_URL } from './apiConfig';
 
 /**
  * Central registry of backend API endpoints for the mobile app.
@@ -48,7 +48,7 @@ export const API_ENDPOINTS = {
     /** Change password from inside the app (current + new password). */
     changePassword: () => buildUrl('/users/change-password'),
     /** Soft-delete the account (shows under Deleted Users in the admin panel). */
-    deleteAccount: () => buildUrl('/users/delete-account'),
+    deleteAccount: () => DELETE_ACCOUNT_URL,
     /** Tell the server the user logged out. */
     logout: () => buildUrl('/users/logout'),
   },
